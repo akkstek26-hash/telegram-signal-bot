@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>1WIN Signal Bot — Предсказатель</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #0a0e1a;
+            color: #fff;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* ── Animated background ── */
+        body::before {
+            content: '';
+            position: fixed;
+            top: -50%; left: -50%;
+            width: 200%; height: 200%;
+            background: radial-gradient(circle at 20% 50%, rgba(76, 0, 255, 0.08) 0%, transparent 50%),
+                        radial-gradient(circle at 80% 20%, rgba(0, 200, 83, 0.06) 0%, transparent 50%),
+                        radial-gradient(circle at 40% 80%, rgba(255, 107, 0, 0.05) 0%, transparent 50%);
+            animation: bgMove 20s ease-in-out infinite;
+            z-index: 0;
+        }
+        @keyframes bgMove {
+            0%, 100% { transform: translate(0, 0); }
+            33% { transform: translate(30px, -30px); }
+            66% { transform: translate(-20px, 20px); }
+        }
+
+        .container {
+            max-width: 480px;
+            margin: 0 auto;
+            padding: 20px 16px;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* ── Header ── */
+        .header {
+            text-align: center;
+            padding: 30px 0 20px;
+        }
+        .header .logo {
+            font-size: 42px;
+            font-weight: 900;
+            background: linear-gradient(135deg, #00c853, #00e676, #69f0ae);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 40px rgba(0, 200, 83, 0.3);
+        }
+        .header .subtitle {
+            color: #8892b0;
+            font-size: 14px;
+            margin-top: 6px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        /* ── Stats bar ── */
+        .stats-bar {
+            display: flex;
+            justify-content: space-around;
+            background: rgba(255,255,255,0.04);
+            border: 1px solid rgba(255,255,255,0.06);
+            border-radius: 16px;
+            padding: 16px 10px;
+            margin: 20px 0;
+            backdrop-filter: blur(10px);
+        }
+        .stat-item { text-align: center; }
+        .stat-value {
+            font-size: 20px;
+            font-weight: 800;
+            color: #00e676;
+        }
+        .stat-label {
+            font-size: 11px;
+            color: #5a6380;
+            margin-top: 2px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        /* ── Games grid ── */
+        .section-title {
+            font-size: 13px;
+            color: #5a6380;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin: 24px 0 12px;
+            padding-left: 4px;
+        }
+        .games-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+        .game-card {
+            background: linear-gradient(145deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02));
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 16px;
+            padding: 20px 16px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        .game-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, #00c853, #00e676);
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        .game-card:hover {
+            transform: translateY(-4px);
+            border-color: rgba(0, 200, 83, 0.3);
+            box-shadow: 0 8px 32px rgba(0, 200, 83, 0.15);
+        }
+        .game-card:hover::before { opacity: 1; }
+        .game-card:active { transform: translateY(-1px); }
+        .game-card .emoji { font-size: 36px; display: block; margin-bottom: 10px; }
+        .game-card .name {
+            font-weight: 700;
+            font-size: 14px;
+            color: #e0e6f0;
+        }
+        .game-card .accuracy {
+            font-size: 11px;
+            color: #00e676;
+            margin-top: 4px;
+            font-weight: 600;
+        }
+        .game-card.wide { grid-column: span 2; }
+
+        /* ── Signal panel ── */
+        .signal-panel {
+            display: none;
+            background: rgba(255,255,255,0.03);
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 20px;
+            padding: 24px 20px;
+            margin-top: 16px;
+            animation: fadeUp 0.4s ease;
+        }
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .signal-panel.active { display: block; }
+
+        .signal-header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        .signal-header .game-title {
+            font-size: 22px;
+            font-weight: 800;
+        }
+        .signal-header .game-icon { font-size: 40px; display: block; margin-bottom: 8px; }
+
+        /* ── Loading animation ── */
+        .loading-state {
+            text-align: center;
+            padding: 30px 0;
+        }
+        .loading-spinner {
+            width: 50px; height: 50px;
+            border: 3px solid rgba(255,255,255,0.1);
+            border-top-color: #00e676;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin: 0 auto 16px;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .loading-text {
+            color: #8892b0;
+            font-size: 14px;
+        }
+        .loading-progress {
+            width: 200px;
+            height: 4px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 2px;
+            margin: 12px auto 0;
+            overflow: hidden;
+        }
+        .loading-progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #00c853, #00e676);
+            border-radius: 2px;
+            width: 0%;
+            transition: width 0.5s ease;
+        }
+
+        /* ── Signal result ── */
+        .signal-result { display: none; }
+        .signal-result.active { display: block; }
+
+        .result-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+        .result-row:last-child { border-bottom: none; }
+        .result-label {
+            color: #5a6380;
+            font-size: 13px;
+            font-weight: 500;
+        }
+        .result-value {
+            font-weight: 700;
+            font-size: 15px;
+        }
+        .result-value.green { color: #00e676; }
+        .result-value.yellow { color: #ffd740; }
+        .result-value.blue { color: #40c4ff; }
+
+        /* ── Progress bar in result ── */
+        .accuracy-bar-container {
+            margin: 16px 0;
+        }
+        .accuracy-bar-label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            margin-bottom: 6px;
+        }
+        .accuracy-bar-label span:first-child { color: #5a6380; }
+        .accuracy-bar-label span:last-child { color: #00e676; font-weight: 700; }
+        .accuracy-bar {
+            height: 8px;
+            background: rgba(255,255,255,0.08);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        .accuracy-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #00c853, #00e676, #69f0ae);
+            border-radius: 4px;
+            width: 0%;
+            transition: width 1s ease;
+        }
+
+        /* ── Status badge ── */
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(0, 200, 83, 0.1);
+            border: 1px solid rgba(0, 200, 83, 0.2);
+            border-radius: 20px;
+            padding: 8px 16px;
+            margin: 16px auto;
+            font-size: 13px;
+            color: #00e676;
+            font-weight: 600;
+        }
+        .status-dot {
+            width: 8px; height: 8px;
+            background: #00e676;
+            border-radius: 50%;
+            animation: pulse 1.5s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.4; }
+        }
+
+        /* ── Mines grid ── */
+        .mines-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 6px;
+            max-width: 260px;
+            margin: 16px auto;
+        }
+        .mine-cell {
+            aspect-ratio: 1;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            transition: all 0.3s;
+        }
+        .mine-cell.safe {
+            background: rgba(0, 200, 83, 0.15);
+            border: 1px solid rgba(0, 200, 83, 0.3);
+        }
+        .mine-cell.danger {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        /* ── Towers grid ── */
+        .towers-grid {
+            max-width: 240px;
+            margin: 16px auto;
+        }
+        .tower-row {
+            display: grid;
+            grid-template-columns: auto repeat(3, 1fr);
+            gap: 6px;
+            margin-bottom: 6px;
+            align-items: center;
+        }
+        .tower-level {
+            font-size: 11px;
+            color: #5a6380;
+            font-weight: 600;
+            width: 55px;
+            text-align: right;
+            padding-right: 8px;
+        }
+        .tower-cell {
+            aspect-ratio: 1.2;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+        }
+        .tower-cell.safe {
+            background: rgba(0, 200, 83, 0.15);
+            border: 1px solid rgba(0, 200, 83, 0.3);
+        }
+        .tower-cell.danger {
+            background: rgba(255, 82, 82, 0.1);
+            border: 1px solid rgba(255, 82, 82, 0.15);
+        }
+
+        /* ── Buttons ── */
+        .btn {
+            display: block;
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 12px;
+            font-family: 'Inter', sans-serif;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: 12px;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #00c853, #00e676);
+            color: #0a0e1a;
+        }
+        .btn-primary:hover {
+            box-shadow: 0 4px 20px rgba(0, 200, 83, 0.4);
+            transform: translateY(-2px);
+        }
+        .btn-secondary {
+            background: rgba(255,255,255,0.06);
+            color: #8892b0;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .btn-secondary:hover {
+            background: rgba(255,255,255,0.1);
+            color: #fff;
+        }
+
+        /* ── Footer ── */
+        .footer {
+            text-align: center;
+            padding: 30px 0 20px;
+            color: #2a3050;
+            font-size: 11px;
+        }
+
+        /* ── Online counter ── */
+        .online-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            color: #5a6380;
+            margin-top: 10px;
+        }
+        .online-dot {
+            width: 6px; height: 6px;
+            background: #00e676;
+            border-radius: 50%;
+            animation: pulse 1.5s infinite;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <!-- Header -->
+    <div class="header">
+        <div class="logo">1WIN SIGNAL</div>
+        <div class="subtitle">Predictor Bot</div>
+        <div class="online-badge">
+            <span class="online-dot"></span>
+            <span id="onlineCount">2,847</span> онлайн
+        </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-bar">
+        <div class="stat-item">
+            <div class="stat-value" id="statSignals">24,581</div>
+            <div class="stat-label">Сигналов</div>
+        </div>
+        <div class="stat-item">
+            <div class="stat-value" id="statWinrate">93.4%</div>
+            <div class="stat-label">Винрейт</div>
+        </div>
+        <div class="stat-item">
+            <div class="stat-value" id="statToday">347</div>
+            <div class="stat-label">Сегодня</div>
+        </div>
+    </div>
+
+    <!-- Games -->
+    <div class="section-title">Выберите игру</div>
+    <div class="games-grid" id="gamesGrid">
+        <div class="game-card" onclick="getSignal('lucky_jet')">
+            <span class="emoji">🚀</span>
+            <div class="name">Lucky Jet</div>
+            <div class="accuracy">Точность: 94.2%</div>
+        </div>
+        <div class="game-card" onclick="getSignal('aviator')">
+            <span class="emoji">✈️</span>
+            <div class="name">Aviator</div>
+            <div class="accuracy">Точность: 92.8%</div>
+        </div>
+        <div class="game-card" onclick="getSignal('mines')">
+            <span class="emoji">💣</span>
+            <div class="name">Mines</div>
+            <div class="accuracy">Точность: 91.5%</div>
+        </div>
+        <div class="game-card" onclick="getSignal('coinflip')">
+            <span class="emoji">🪙</span>
+            <div class="name">Coin Flip</div>
+            <div class="accuracy">Точность: 90.1%</div>
+        </div>
+        <div class="game-card wide" onclick="getSignal('towers')">
+            <span class="emoji">🗼</span>
+            <div class="name">Towers</div>
+            <div class="accuracy">Точность: 93.7%</div>
+        </div>
+    </div>
+
+    <!-- Signal Panel -->
+    <div class="signal-panel" id="signalPanel">
+        <div class="signal-header">
+            <span class="game-icon" id="signalIcon"></span>
+            <div class="game-title" id="signalTitle"></div>
+        </div>
+
+        <!-- Loading -->
+        <div class="loading-state" id="loadingState">
+            <div class="loading-spinner"></div>
+            <div class="loading-text" id="loadingText">Подключение к серверу...</div>
+            <div class="loading-progress">
+                <div class="loading-progress-bar" id="loadingBar"></div>
+            </div>
+        </div>
+
+        <!-- Result -->
+        <div class="signal-result" id="signalResult"></div>
+    </div>
+</div>
+
+<div class="footer">
+    1WIN Signal Bot &mdash; Demo / Visual Only<br>
+    Сигналы генерируются случайным образом
+</div>
+
+<script>
+// ── Data ──
+const GAMES = {
+    lucky_jet: {
+        name: 'Lucky Jet', icon: '🚀',
+        coefficients: [1.2,1.5,1.8,2.0,2.3,2.7,3.0,3.5,4.0,5.0,7.0,10.0]
+    },
+    aviator: {
+        name: 'Aviator', icon: '✈️',
+        coefficients: [1.3,1.6,1.9,2.1,2.5,2.8,3.2,3.8,4.5,6.0,8.0,12.0]
+    },
+    mines: { name: 'Mines', icon: '💣' },
+    coinflip: {
+        name: 'Coin Flip', icon: '🪙',
+        sides: ['ОРЁЛ 🦅', 'РЕШКА 👑']
+    },
+    towers: {
+        name: 'Towers', icon: '🗼',
+        difficulty: ['Easy', 'Medium', 'Hard']
+    }
+};
+
+const LOADING_STEPS = [
+    'Подключение к серверу...',
+    'Получение данных...',
+    'Анализ алгоритмом...',
+    'Формирование сигнала...'
+];
+
+// ── Helpers ──
+const rand = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+const now = () => new Date().toLocaleTimeString('ru-RU');
+
+// ── Update stats on load ──
+function updateStats() {
+    document.getElementById('statSignals').textContent = rand(15000, 45000).toLocaleString('ru-RU');
+    document.getElementById('statWinrate').textContent = (rand(870, 965) / 10).toFixed(1) + '%';
+    document.getElementById('statToday').textContent = rand(120, 500);
+    document.getElementById('onlineCount').textContent = rand(1200, 5800).toLocaleString('ru-RU');
+}
+updateStats();
+setInterval(updateStats, 30000);
+
+// ── Signal generators ──
+function generateSignal(gameKey) {
+    const acc = rand(87, 97);
+    let html = '';
+
+    if (gameKey === 'lucky_jet' || gameKey === 'aviator') {
+        const coeff = pick(GAMES[gameKey].coefficients);
+        const label = gameKey === 'lucky_jet' ? 'Коэффициент' : 'Забрать на';
+        html = `
+            <div class="result-row">
+                <span class="result-label">🎯 ${label}</span>
+                <span class="result-value green">x${coeff}</span>
+            </div>
+            ${accuracyBlock(acc)}
+            ${timeAndStatus()}
+        `;
+    }
+    else if (gameKey === 'mines') {
+        const minesCount = pick([1,3,5,7]);
+        const grid = generateMinesGrid();
+        html = `
+            <div class="result-row">
+                <span class="result-label">💣 Кол-во мин</span>
+                <span class="result-value yellow">${minesCount}</span>
+            </div>
+            ${accuracyBlock(acc)}
+            <div style="margin:4px 0 8px;color:#5a6380;font-size:12px;text-align:center;text-transform:uppercase;letter-spacing:1px;">Карта безопасных клеток</div>
+            <div class="mines-grid">${grid}</div>
+            ${timeAndStatus()}
+        `;
+    }
+    else if (gameKey === 'coinflip') {
+        const side = pick(GAMES.coinflip.sides);
+        html = `
+            <div class="result-row">
+                <span class="result-label">🎯 Ставить на</span>
+                <span class="result-value green">${side}</span>
+            </div>
+            ${accuracyBlock(acc)}
+            ${timeAndStatus()}
+        `;
+    }
+    else if (gameKey === 'towers') {
+        const diff = pick(GAMES.towers.difficulty);
+        const rows = rand(4, 7);
+        const tower = generateTowersGrid(rows);
+        html = `
+            <div class="result-row">
+                <span class="result-label">⚙️ Сложность</span>
+                <span class="result-value blue">${diff}</span>
+            </div>
+            ${accuracyBlock(acc)}
+            <div style="margin:4px 0 8px;color:#5a6380;font-size:12px;text-align:center;text-transform:uppercase;letter-spacing:1px;">Путь по этажам</div>
+            <div class="towers-grid">${tower}</div>
+            ${timeAndStatus()}
+        `;
+    }
+
+    // Buttons
+    html += `
+        <button class="btn btn-primary" onclick="getSignal('${gameKey}')">🔄 Новый сигнал</button>
+        <button class="btn btn-secondary" onclick="backToMenu()">🔙 Назад к играм</button>
+    `;
+
+    return html;
+}
+
+function accuracyBlock(acc) {
+    return `
+        <div class="accuracy-bar-container">
+            <div class="accuracy-bar-label">
+                <span>Точность</span>
+                <span>${acc}%</span>
+            </div>
+            <div class="accuracy-bar">
+                <div class="accuracy-bar-fill" style="width:0%" data-target="${acc}"></div>
+            </div>
+        </div>
+    `;
+}
+
+function timeAndStatus() {
+    return `
+        <div class="result-row">
+            <span class="result-label">⏰ Время</span>
+            <span class="result-value" style="color:#8892b0;font-size:13px;">${now()}</span>
+        </div>
+        <div style="text-align:center;margin-top:12px;">
+            <div class="status-badge">
+                <span class="status-dot"></span>
+                Сигнал подтверждён
+            </div>
+        </div>
+    `;
+}
+
+function generateMinesGrid() {
+    const safe = new Set();
+    const count = rand(3, 8);
+    while (safe.size < count) safe.add(rand(0, 24));
+    let html = '';
+    for (let i = 0; i < 25; i++) {
+        if (safe.has(i)) {
+            html += '<div class="mine-cell safe">⭐</div>';
+        } else {
+            html += '<div class="mine-cell danger"></div>';
+        }
+    }
+    return html;
+}
+
+function generateTowersGrid(rows) {
+    let html = '';
+    for (let i = rows; i >= 1; i--) {
+        const safeCol = rand(0, 2);
+        html += '<div class="tower-row">';
+        html += `<div class="tower-level">Этаж ${i}</div>`;
+        for (let c = 0; c < 3; c++) {
+            if (c === safeCol) {
+                html += '<div class="tower-cell safe">✅</div>';
+            } else {
+                html += '<div class="tower-cell danger">❌</div>';
+            }
+        }
+        html += '</div>';
+    }
+    return html;
+}
+
+// ── Main flow ──
+let isLoading = false;
+
+function getSignal(gameKey) {
+    if (isLoading) return;
+    isLoading = true;
+
+    const game = GAMES[gameKey];
+    const panel = document.getElementById('signalPanel');
+    const loading = document.getElementById('loadingState');
+    const result = document.getElementById('signalResult');
+    const loadingText = document.getElementById('loadingText');
+    const loadingBar = document.getElementById('loadingBar');
+
+    document.getElementById('signalIcon').textContent = game.icon;
+    document.getElementById('signalTitle').textContent = game.name;
+
+    panel.classList.add('active');
+    loading.style.display = 'block';
+    result.classList.remove('active');
+    loadingBar.style.width = '0%';
+
+    panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+    // Animate loading
+    let step = 0;
+    loadingText.textContent = LOADING_STEPS[0];
+
+    const interval = setInterval(() => {
+        step++;
+        if (step < LOADING_STEPS.length) {
+            loadingText.textContent = LOADING_STEPS[step];
+            loadingBar.style.width = (step / LOADING_STEPS.length * 100) + '%';
+        }
+    }, 800);
+
+    setTimeout(() => {
+        clearInterval(interval);
+        loadingBar.style.width = '100%';
+
+        setTimeout(() => {
+            loading.style.display = 'none';
+            result.innerHTML = generateSignal(gameKey);
+            result.classList.add('active');
+
+            // Animate accuracy bar
+            setTimeout(() => {
+                const fill = result.querySelector('.accuracy-bar-fill');
+                if (fill) fill.style.width = fill.dataset.target + '%';
+            }, 100);
+
+            isLoading = false;
+        }, 400);
+    }, 3200);
+}
+
+function backToMenu() {
+    document.getElementById('signalPanel').classList.remove('active');
+    document.getElementById('signalResult').classList.remove('active');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+</script>
+
+</body>
+</html>
