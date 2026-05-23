@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lucky Jet Predictor — 1WIN Signal</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+        * { margin:0; padding:0; box-sizing:border-box; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #0a0a14;
+            color: #fff;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* ── Animated bg ── */
+        .bg-glow {
+            position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+            background:
+                radial-gradient(ellipse at 50% 0%, rgba(255,107,0,0.12) 0%, transparent 60%),
+                radial-gradient(ellipse at 80% 80%, rgba(255,60,0,0.06) 0%, transparent 50%),
+                radial-gradient(ellipse at 20% 60%, rgba(255,200,0,0.05) 0%, transparent 50%);
+            z-index: 0;
+            animation: glowPulse 8s ease-in-out infinite alternate;
+        }
+        @keyframes glowPulse {
+            0% { opacity: 0.7; }
+            100% { opacity: 1; }
+        }
+
+        .container {
+            max-width: 420px;
+            margin: 0 auto;
+            padding: 16px;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* ── Header ── */
+        .header {
+            text-align: center;
+            padding: 24px 0 16px;
+        }
+        .rocket-icon {
+            font-size: 64px;
+            display: block;
+            animation: rocketFloat 3s ease-in-out infinite;
+        }
+        @keyframes rocketFloat {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-12px); }
+        }
+        .title {
+            font-size: 36px;
+            font-weight: 900;
+            background: linear-gradient(135deg, #ff6b00, #ffc107, #ff9100);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-top: 8px;
+        }
+        .title-sub {
+            color: #5a6380;
+            font-size: 13px;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            margin-top: 4px;
+        }
+        .online-row {
+            display: flex; align-items: center; justify-content: center;
+            gap: 6px; margin-top: 10px; font-size: 12px; color: #5a6380;
+        }
+        .dot-live {
+            width: 7px; height: 7px; background: #00e676; border-radius: 50%;
+            animation: pulse 1.5s infinite;
+        }
+        @keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:0.3;} }
+
+        /* ── Coefficient display ── */
+        .coeff-display {
+            background: linear-gradient(145deg, rgba(255,107,0,0.12), rgba(255,107,0,0.04));
+            border: 1px solid rgba(255,107,0,0.2);
+            border-radius: 24px;
+            padding: 28px 20px;
+            text-align: center;
+            margin: 20px 0;
+            position: relative;
+            overflow: hidden;
+        }
+        .coeff-display::before {
+            content: '';
+            position: absolute; top: 0; left: 0; right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, #ff6b00, #ffc107, #ff6b00);
+            background-size: 200% 100%;
+            animation: shimmer 2s infinite;
+        }
+        @keyframes shimmer {
+            0% { background-position: -200% 0; }
+            100% { background-position: 200% 0; }
+        }
+        .coeff-label {
+            font-size: 12px; color: #8892b0; text-transform: uppercase;
+            letter-spacing: 2px; margin-bottom: 8px;
+        }
+        .coeff-value {
+            font-size: 64px;
+            font-weight: 900;
+            color: #ff9100;
+            text-shadow: 0 0 40px rgba(255,145,0,0.4);
+            transition: all 0.5s;
+            line-height: 1;
+        }
+        .coeff-value.growing { color: #00e676; text-shadow: 0 0 40px rgba(0,230,118,0.4); }
+        .coeff-value.danger { color: #ff5252; text-shadow: 0 0 40px rgba(255,82,82,0.4); }
+
+        /* ── Action status ── */
+        .action-status {
+            text-align: center;
+            margin: 16px 0;
+            min-height: 60px;
+        }
+        .action-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 12px 28px;
+            border-radius: 16px;
+            font-size: 16px;
+            font-weight: 800;
+            letter-spacing: 1px;
+            animation: fadeIn 0.4s ease;
+        }
+        @keyframes fadeIn { from{opacity:0;transform:scale(0.9);} to{opacity:1;transform:scale(1);} }
+        .action-badge.wait {
+            background: rgba(255,215,64,0.12);
+            border: 1px solid rgba(255,215,64,0.3);
+            color: #ffd740;
+        }
+        .action-badge.take {
+            background: rgba(0,200,83,0.12);
+            border: 1px solid rgba(0,200,83,0.3);
+            color: #00e676;
+        }
+        .action-badge.stop {
+            background: rgba(255,82,82,0.12);
+            border: 1px solid rgba(255,82,82,0.3);
+            color: #ff5252;
+        }
+
+        /* ── Buttons ── */
+        .buttons-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin: 20px 0;
+        }
+        .btn {
+            padding: 16px;
+            border: none;
+            border-radius: 14px;
+            font-family: 'Inter', sans-serif;
+            font-size: 15px;
+            font-weight: 800;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .btn:active { transform: scale(0.96); }
+        .btn-wait {
+            background: linear-gradient(135deg, #ffc107, #ff9100);
+            color: #1a1200;
+            box-shadow: 0 4px 20px rgba(255,193,7,0.3);
+        }
+        .btn-wait:hover { box-shadow: 0 6px 30px rgba(255,193,7,0.5); transform: translateY(-2px); }
+        .btn-take {
+            background: linear-gradient(135deg, #00c853, #00e676);
+            color: #001a0a;
+            box-shadow: 0 4px 20px rgba(0,200,83,0.3);
+        }
+        .btn-take:hover { box-shadow: 0 6px 30px rgba(0,200,83,0.5); transform: translateY(-2px); }
+
+        .btn-signal {
+            display: block;
+            width: 100%;
+            padding: 18px;
+            border: none;
+            border-radius: 14px;
+            font-family: 'Inter', sans-serif;
+            font-size: 16px;
+            font-weight: 800;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: linear-gradient(135deg, #ff6b00, #ff9100);
+            color: #fff;
+            box-shadow: 0 4px 24px rgba(255,107,0,0.4);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .btn-signal:hover { box-shadow: 0 8px 40px rgba(255,107,0,0.6); transform: translateY(-3px); }
+        .btn-signal:active { transform: scale(0.97); }
+        .btn-signal:disabled {
+            opacity: 0.5; cursor: not-allowed;
+            transform: none !important;
+            box-shadow: none !important;
+        }
+
+        /* ── History ── */
+        .history-section {
+            margin-top: 24px;
+        }
+        .history-title {
+            font-size: 12px; color: #5a6380; text-transform: uppercase;
+            letter-spacing: 2px; margin-bottom: 10px; padding-left: 4px;
+        }
+        .history-list {
+            display: flex; flex-direction: column; gap: 6px;
+        }
+        .history-item {
+            display: flex; justify-content: space-between; align-items: center;
+            background: rgba(255,255,255,0.03);
+            border: 1px solid rgba(255,255,255,0.06);
+            border-radius: 12px;
+            padding: 12px 16px;
+            animation: slideIn 0.3s ease;
+        }
+        @keyframes slideIn { from{opacity:0;transform:translateX(-10px);} to{opacity:1;transform:translateX(0);} }
+        .history-item .hi-time { font-size: 12px; color: #5a6380; }
+        .history-item .hi-coeff { font-weight: 800; font-size: 15px; }
+        .history-item .hi-coeff.green { color: #00e676; }
+        .history-item .hi-coeff.orange { color: #ff9100; }
+        .history-item .hi-coeff.red { color: #ff5252; }
+        .history-item .hi-result {
+            font-size: 11px; font-weight: 700; padding: 4px 10px;
+            border-radius: 8px; text-transform: uppercase;
+        }
+        .history-item .hi-result.win {
+            background: rgba(0,200,83,0.12); color: #00e676;
+        }
+        .history-item .hi-result.loss {
+            background: rgba(255,82,82,0.1); color: #ff5252;
+        }
+
+        /* ── Accuracy card ── */
+        .accuracy-card {
+            background: rgba(255,255,255,0.03);
+            border: 1px solid rgba(255,255,255,0.06);
+            border-radius: 16px;
+            padding: 16px 20px;
+            margin: 16px 0;
+        }
+        .acc-row {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 8px;
+        }
+        .acc-label { font-size: 12px; color: #5a6380; text-transform: uppercase; letter-spacing: 1px; }
+        .acc-value { font-size: 18px; font-weight: 800; color: #00e676; }
+        .acc-bar {
+            height: 6px; background: rgba(255,255,255,0.08); border-radius: 3px; overflow: hidden;
+        }
+        .acc-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #ff6b00, #ffc107, #00e676);
+            border-radius: 3px;
+            transition: width 1.5s ease;
+        }
+
+        /* ── Back link ── */
+        .back-link {
+            display: block;
+            text-align: center;
+            margin-top: 24px;
+            color: #5a6380;
+            font-size: 13px;
+            text-decoration: none;
+            transition: color 0.3s;
+        }
+        .back-link:hover { color: #fff; }
+
+        .footer {
+            text-align: center;
+            padding: 20px 0;
+            color: #1e2240;
+            font-size: 11px;
+        }
+
+        /* ── Loading overlay ── */
+        .loading-overlay {
+            display: none;
+            position: fixed; top:0; left:0; right:0; bottom:0;
+            background: rgba(10,10,20,0.85);
+            backdrop-filter: blur(8px);
+            z-index: 100;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+        }
+        .loading-overlay.active { display: flex; }
+        .lo-spinner {
+            width: 60px; height: 60px;
+            border: 3px solid rgba(255,107,0,0.2);
+            border-top-color: #ff9100;
+            border-radius: 50%;
+            animation: spin 0.7s linear infinite;
+            margin-bottom: 20px;
+        }
+        @keyframes spin { to{transform:rotate(360deg);} }
+        .lo-text { color: #8892b0; font-size: 14px; }
+        .lo-bar-wrap {
+            width: 180px; height: 4px; background: rgba(255,255,255,0.1);
+            border-radius: 2px; margin-top: 12px; overflow: hidden;
+        }
+        .lo-bar {
+            height: 100%; width: 0%;
+            background: linear-gradient(90deg, #ff6b00, #ffc107);
+            border-radius: 2px;
+            transition: width 0.6s ease;
+        }
+    </style>
+</head>
+<body>
+
+<div class="bg-glow"></div>
+
+<!-- Loading overlay -->
+<div class="loading-overlay" id="loadingOverlay">
+    <div class="lo-spinner"></div>
+    <div class="lo-text" id="loText">Подключение к серверу...</div>
+    <div class="lo-bar-wrap"><div class="lo-bar" id="loBar"></div></div>
+</div>
+
+<div class="container">
+    <!-- Header -->
+    <div class="header">
+        <span class="rocket-icon">🚀</span>
+        <div class="title">LUCKY JET</div>
+        <div class="title-sub">Predictor</div>
+        <div class="online-row">
+            <span class="dot-live"></span>
+            <span id="onlineCount">3,241</span> онлайн
+        </div>
+    </div>
+
+    <!-- Coefficient display -->
+    <div class="coeff-display">
+        <div class="coeff-label">Текущий коэффициент</div>
+        <div class="coeff-value" id="coeffValue">—</div>
+    </div>
+
+    <!-- Action status -->
+    <div class="action-status" id="actionStatus">
+        <div class="action-badge wait" style="opacity:0.4;">Нажмите «Получить сигнал»</div>
+    </div>
+
+    <!-- Action buttons -->
+    <div class="buttons-row" id="actionButtons" style="display:none;">
+        <button class="btn btn-wait" id="btnWait" onclick="doWait()">⏳ Ждать</button>
+        <button class="btn btn-take" id="btnTake" onclick="doTake()">💰 Забирать</button>
+    </div>
+
+    <!-- Get signal button -->
+    <button class="btn-signal" id="btnSignal" onclick="getSignal()">🚀 Получить сигнал</button>
+
+    <!-- Accuracy card -->
+    <div class="accuracy-card">
+        <div class="acc-row">
+            <span class="acc-label">Точность сигналов</span>
+            <span class="acc-value" id="accValue">94.2%</span>
+        </div>
+        <div class="acc-bar">
+            <div class="acc-bar-fill" id="accBar" style="width:94.2%"></div>
+        </div>
+    </div>
+
+    <!-- History -->
+    <div class="history-section">
+        <div class="history-title">Последние сигналы</div>
+        <div class="history-list" id="historyList"></div>
+    </div>
+
+    <a href="index.html" class="back-link">← Назад ко всем играм</a>
+</div>
+
+<div class="footer">Lucky Jet Predictor &mdash; Demo / Visual Only</div>
+
+<script>
+const COEFFS = [1.1,1.2,1.3,1.5,1.7,1.8,2.0,2.2,2.5,2.7,3.0,3.5,4.0,5.0,7.0,10.0,15.0,20.0];
+const LOADING_MSGS = [
+    'Подключение к серверу...',
+    'Получение данных раунда...',
+    'Анализ паттернов...',
+    'Расчёт коэффициента...',
+    'Формирование сигнала...'
+];
+
+const rand = (a,b) => Math.floor(Math.random()*(b-a+1))+a;
+const pick = a => a[Math.floor(Math.random()*a.length)];
+const now = () => new Date().toLocaleTimeString('ru-RU');
+
+let isRunning = false;
+let currentCoeff = 0;
+let targetCoeff = 0;
+let growInterval = null;
+let history = [];
+
+// Init
+document.getElementById('onlineCount').textContent = rand(1200,5800).toLocaleString('ru-RU');
+generateHistory();
+
+function generateHistory() {
+    const list = document.getElementById('historyList');
+    list.innerHTML = '';
+    for (let i = 0; i < 5; i++) {
+        const c = pick(COEFFS);
+        const target = pick(COEFFS.filter(x => x <= 5));
+        const win = c >= target;
+        const cClass = c >= 3 ? 'green' : c >= 2 ? 'orange' : 'red';
+        const h = document.createElement('div');
+        h.className = 'history-item';
+        h.innerHTML = `
+            <span class="hi-time">${rand(10,23)}:${String(rand(0,59)).padStart(2,'0')}</span>
+            <span class="hi-coeff ${cClass}">x${c}</span>
+            <span class="hi-result ${win?'win':'loss'}">${win?'WIN':'LOSS'}</span>
+        `;
+        list.appendChild(h);
+    }
+}
+
+function getSignal() {
+    if (isRunning) return;
+    isRunning = true;
+
+    const btn = document.getElementById('btnSignal');
+    btn.disabled = true;
+    btn.textContent = 'Анализ...';
+
+    // Show loading overlay
+    const overlay = document.getElementById('loadingOverlay');
+    const loText = document.getElementById('loText');
+    const loBar = document.getElementById('loBar');
+    overlay.classList.add('active');
+    loBar.style.width = '0%';
+
+    let step = 0;
+    loText.textContent = LOADING_MSGS[0];
+    const loadInterval = setInterval(() => {
+        step++;
+        if (step < LOADING_MSGS.length) {
+            loText.textContent = LOADING_MSGS[step];
+            loBar.style.width = ((step+1)/LOADING_MSGS.length*100) + '%';
+        }
+    }, 700);
+
+    setTimeout(() => {
+        clearInterval(loadInterval);
+        loBar.style.width = '100%';
+        setTimeout(() => {
+            overlay.classList.remove('active');
+            startSignal();
+        }, 400);
+    }, 3500);
+}
+
+function startSignal() {
+    targetCoeff = pick(COEFFS);
+    currentCoeff = 1.00;
+
+    const cv = document.getElementById('coeffValue');
+    const status = document.getElementById('actionStatus');
+    const btns = document.getElementById('actionButtons');
+    const btn = document.getElementById('btnSignal');
+
+    cv.textContent = 'x1.00';
+    cv.className = 'coeff-value growing';
+    btns.style.display = 'grid';
+    btn.style.display = 'none';
+
+    status.innerHTML = '<div class="action-badge wait">⏳ ЖДИТЕ... Коэффициент растёт</div>';
+
+    // Simulate coefficient growing
+    growInterval = setInterval(() => {
+        currentCoeff += parseFloat((Math.random() * 0.15 + 0.02).toFixed(2));
+        currentCoeff = parseFloat(currentCoeff.toFixed(2));
+        cv.textContent = 'x' + currentCoeff.toFixed(2);
+
+        if (currentCoeff >= targetCoeff * 0.7 && currentCoeff < targetCoeff) {
+            cv.className = 'coeff-value growing';
+            status.innerHTML = '<div class="action-badge wait">⏳ ЖДИТЕ... Почти готово!</div>';
+        }
+
+        if (currentCoeff >= targetCoeff) {
+            cv.className = 'coeff-value';
+            cv.textContent = 'x' + targetCoeff.toFixed(2);
+            status.innerHTML = '<div class="action-badge take">💰 ЗАБИРАЙТЕ СЕЙЧАС!</div>';
+
+            // Auto crash after delay
+            setTimeout(() => {
+                if (growInterval) {
+                    crashSignal();
+                }
+            }, rand(2000, 4000));
+        }
+
+        if (currentCoeff > targetCoeff * 1.5) {
+            crashSignal();
+        }
+    }, 200);
+
+    // Update accuracy
+    const acc = rand(870, 970) / 10;
+    document.getElementById('accValue').textContent = acc.toFixed(1) + '%';
+    document.getElementById('accBar').style.width = acc.toFixed(1) + '%';
+}
+
+function doWait() {
+    const status = document.getElementById('actionStatus');
+    status.innerHTML = '<div class="action-badge wait">⏳ ЖДЁМ... Коэффициент растёт</div>';
+}
+
+function doTake() {
+    if (!growInterval) return;
+    clearInterval(growInterval);
+    growInterval = null;
+
+    const cv = document.getElementById('coeffValue');
+    const status = document.getElementById('actionStatus');
+    const coeff = currentCoeff;
+
+    cv.className = 'coeff-value growing';
+    status.innerHTML = `<div class="action-badge take">💰 ЗАБРАЛИ на x${coeff.toFixed(2)}!</div>`;
+
+    addHistory(coeff, true);
+    resetAfterDelay();
+}
+
+function crashSignal() {
+    if (!growInterval) return;
+    clearInterval(growInterval);
+    growInterval = null;
+
+    const cv = document.getElementById('coeffValue');
+    const status = document.getElementById('actionStatus');
+
+    cv.className = 'coeff-value danger';
+    cv.textContent = 'CRASH';
+    status.innerHTML = '<div class="action-badge stop">💥 Раунд завершён</div>';
+
+    addHistory(currentCoeff, false);
+    resetAfterDelay();
+}
+
+function addHistory(coeff, win) {
+    const list = document.getElementById('historyList');
+    const cClass = coeff >= 3 ? 'green' : coeff >= 2 ? 'orange' : 'red';
+    const h = document.createElement('div');
+    h.className = 'history-item';
+    h.innerHTML = `
+        <span class="hi-time">${now()}</span>
+        <span class="hi-coeff ${cClass}">x${coeff.toFixed(2)}</span>
+        <span class="hi-result ${win?'win':'loss'}">${win?'WIN':'LOSS'}</span>
+    `;
+    list.insertBefore(h, list.firstChild);
+    if (list.children.length > 8) list.removeChild(list.lastChild);
+}
+
+function resetAfterDelay() {
+    setTimeout(() => {
+        const cv = document.getElementById('coeffValue');
+        const status = document.getElementById('actionStatus');
+        const btns = document.getElementById('actionButtons');
+        const btn = document.getElementById('btnSignal');
+
+        cv.textContent = '—';
+        cv.className = 'coeff-value';
+        status.innerHTML = '<div class="action-badge wait" style="opacity:0.4;">Нажмите «Получить сигнал»</div>';
+        btns.style.display = 'none';
+        btn.style.display = 'block';
+        btn.disabled = false;
+        btn.textContent = '🚀 Получить сигнал';
+        isRunning = false;
+    }, 3000);
+}
+</script>
+
+</body>
+</html>
